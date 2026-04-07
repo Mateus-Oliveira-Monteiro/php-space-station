@@ -17,7 +17,7 @@ Projeto em **PHP puro** (somente **HTML/CSS/PHP**) com páginas organizadas por 
 
 - `config/config.php`
 
-3. Suba o servidor embutido do PHP apontando para `public/`:
+3. Suba o servidor embutido do PHP apontando para `public/`;
 
 ```bash
 cd /Users/teteus/Sites/Space-Station-php
