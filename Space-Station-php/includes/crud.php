@@ -5,6 +5,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/util.php';
+require_once __DIR__ . '/auth.php';
+
+auth_enforce_current_request();
 
 function crud_all(string $table, string $orderBy): array
 {

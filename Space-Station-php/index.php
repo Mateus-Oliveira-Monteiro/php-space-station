@@ -16,7 +16,9 @@ require_once __DIR__ . '/includes/header.php';
     <h3>Cadastros</h3>
     <ul>
       <li><a href="/pages/especialidade/index.php">Especialidades</a></li>
-      <li><a href="/pages/astronauta/index.php">Astronautas</a></li>
+      <?php if (auth_is_admin()): ?>
+        <li><a href="/pages/astronauta/index.php">Astronautas</a></li>
+      <?php endif; ?>
       <li><a href="/pages/combustivel/index.php">Combustíveis</a></li>
       <li><a href="/pages/foguete/index.php">Foguetes</a></li>
       <li><a href="/pages/empresa_parceira/index.php">Empresas Parceiras</a></li>

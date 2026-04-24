@@ -145,12 +145,40 @@ CREATE TABLE IF NOT EXISTS estacao (
     ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
--- Tabela de login (sem telas por enquanto)
+-- Tabela de login com perfil de acesso
 CREATE TABLE IF NOT EXISTS login (
   idLogin INT AUTO_INCREMENT PRIMARY KEY,
   nome VARCHAR(45) NOT NULL,
-  senha VARCHAR(255) NOT NULL
+  username VARCHAR(45) NOT NULL UNIQUE,
+  senha_hash VARCHAR(255) NOT NULL,
+  perfil ENUM('admin', 'user') NOT NULL DEFAULT 'user',
+  ativo TINYINT(1) NOT NULL DEFAULT 1,
+  criadoEm TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+-- Compatibilidade para bases já criadas com o schema antigo.
+ALTER TABLE login ADD COLUMN IF NOT EXISTS username VARCHAR(45) NULL;
+ALTER TABLE login ADD COLUMN IF NOT EXISTS senha_hash VARCHAR(255) NULL;
+ALTER TABLE login ADD COLUMN IF NOT EXISTS perfil ENUM('admin', 'user') NOT NULL DEFAULT 'user';
+ALTER TABLE login ADD COLUMN IF NOT EXISTS ativo TINYINT(1) NOT NULL DEFAULT 1;
+ALTER TABLE login ADD COLUMN IF NOT EXISTS criadoEm TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+UPDATE login SET username = CONCAT('legacy_', idLogin) WHERE username IS NULL OR username = '';
+UPDATE login SET senha_hash = '$2y$12$tE9XtD7ebwDEyfxiYUjk1eCZhRNyolOhK9eDKCV3T.CctTaoBO3fO' WHERE senha_hash IS NULL OR senha_hash = '';
+
+ALTER TABLE login MODIFY COLUMN username VARCHAR(45) NOT NULL;
+ALTER TABLE login MODIFY COLUMN senha_hash VARCHAR(255) NOT NULL;
+
+-- Seed inicial de acesso
+INSERT INTO login (nome, username, senha_hash, perfil, ativo)
+VALUES
+  ('Administrador', 'admin', '$2y$12$.tcsRgjDyiTdk1xfB0gWjuzitexP2.PWr4CUkXTWJSH/EMKDoVaZq', 'admin', 1),
+  ('Usuario Padrao', 'usuario', '$2y$12$tE9XtD7ebwDEyfxiYUjk1eCZhRNyolOhK9eDKCV3T.CctTaoBO3fO', 'user', 1)
+ON DUPLICATE KEY UPDATE
+  nome = VALUES(nome),
+  senha_hash = VALUES(senha_hash),
+  perfil = VALUES(perfil),
+  ativo = VALUES(ativo);
 
 -- Índices úteis
 CREATE INDEX idx_astronauta_especialidade ON astronauta(especialidade_idEspecialidade);
@@ -161,4 +189,5 @@ CREATE INDEX idx_missao_foguete ON missao(foguete_idFoguete);
 CREATE INDEX idx_missao_relatorio ON missao(relatorio_idRelatorio);
 CREATE INDEX idx_estacao_missao ON estacao(missao_idMissao);
 CREATE INDEX idx_estacao_oxigenio ON estacao(oxigenio_idOxigenio);
+CREATE INDEX idx_login_perfil ON login(perfil);
 
