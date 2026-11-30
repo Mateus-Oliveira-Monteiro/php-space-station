@@ -1,100 +1,105 @@
-# Space Station – Conteinerização de Aplicação PHP + MySQL
+# 🚀 Space Station — PHP + MySQL conteinerizado com Docker
 
-## Descrição do Projeto
-O **Space Station** é um sistema web desenvolvido em PHP puro para gerenciar operações em uma estação espacial. A aplicação possui um conjunto completo de telas de cadastro (CRUD) para gerenciar Especialidades, Astronautas, Combustíveis, Foguetes, Empresas Parceiras, Relatórios, Missões, abastecimento de Oxigênio e dados das Estações. 
+Sistema web em **PHP puro** para gerenciar as operações de uma estação espacial: especialidades, astronautas, combustíveis, foguetes, empresas parceiras, relatórios, missões, oxigênio e estações. A infraestrutura inteira sobe com **um comando** via Docker Compose: aplicação, banco e phpMyAdmin.
 
-A infraestrutura do projeto foi totalmente conteinerizada usando **Docker** e **Docker Compose**, tornando o ambiente de desenvolvimento e produção altamente reprodutível e isolado.
-
----
-
-## Tecnologias Utilizadas
-* **PHP 8.2** (com Apache HTTP Server)
-* **MySQL 8.0** (Banco de Dados Relacional)
-* **phpMyAdmin** (Gerenciamento do Banco via Web)
-* **Docker** & **Docker Compose** (Conteinerização e Orquestração)
+![PHP](https://img.shields.io/badge/PHP%208.2-777BB4?logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL%208.0-4479A1?logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker%20Compose-2496ED?logo=docker&logoColor=white)
+![Apache](https://img.shields.io/badge/Apache-D22128?logo=apache&logoColor=white)
 
 ---
 
-## Estrutura do Projeto
-O projeto está organizado da seguinte forma:
+## Arquitetura
 
-```text
-projeto/
-│
-├── app/                      # Arquivos da aplicação PHP
-│   ├── assets/               # Folhas de estilo (CSS) e imagens
-│   ├── config/               # Arquivos de configuração de banco de dados e conexão PDO
-│   ├── includes/             # Cabeçalhos, rodapés e funções utilitárias (DRY)
-│   ├── modelos/              # Lógica de negócio e regras adicionais
-│   ├── pages/                # Telas de CRUD para cada entidade do sistema
-│   └── index.php             # Página principal da aplicação
-│
-├── database/                 # Scripts de banco de dados
-│   └── init.sql              # Script DDL (tabelas) e DML (registros iniciais/seed)
-│
-├── Dockerfile                # Configuração da imagem Docker para o container PHP
-├── docker-compose.yml        # Orquestração dos containers (app, db, phpmyadmin)
-├── .env                      # Variáveis de ambiente com as credenciais do banco
-├── README.md                 # Documentação do projeto (este arquivo)
-└── diagrama.png              # Diagrama da arquitetura da solução
+```mermaid
+flowchart LR
+    U([Navegador]) -- ":8080" --> APP
+    U -- ":8081" --> PMA
+    subgraph Docker["Docker Compose · rede app-network"]
+        APP["app<br/>PHP 8.2 + Apache<br/>PDO MySQL"]
+        PMA["phpmyadmin"]
+        DB[("db<br/>MySQL 8.0")]
+        V[["volume<br/>mysql_data"]]
+    end
+    APP -- "PDO · DB_HOST=db" --> DB
+    PMA --> DB
+    DB --- V
+    I["database/init.sql<br/>DDL + seed"] -. "docker-entrypoint-initdb.d" .-> DB
 ```
 
----
+- O container `app` só sobe depois que o MySQL passa no **healthcheck** (`depends_on: condition: service_healthy`).
+- As credenciais vêm de variáveis de ambiente (`.env`). Nenhuma senha fica no código.
+- O volume `mysql_data` mantém os dados entre reinicializações.
 
-## Diagrama da Solução
-Abaixo está o diagrama arquitetural que representa o fluxo de requisição da aplicação e a infraestrutura conteinerizada:
+## Modelo de dados
 
-![Diagrama da Solução](diagrama.png)
+```mermaid
+erDiagram
+    ESPECIALIDADE ||--o{ ASTRONAUTA : possui
+    COMBUSTIVEL ||--o{ FOGUETE : abastece
+    EMPRESA_PARCEIRA ||--o{ MISSAO : patrocina
+    ASTRONAUTA ||--o{ MISSAO : tripula
+    FOGUETE ||--o{ MISSAO : transporta
+    RELATORIO ||--o{ MISSAO : documenta
+    MISSAO ||--o{ ESTACAO : abastece
+    OXIGENIO ||--o{ ESTACAO : supre
+```
 
----
+O diagrama ER completo, com atributos, está em [`app/modelos/SpaceStationDigramER.png`](app/modelos/SpaceStationDigramER.png), e o diagrama da solução em [`diagrama.png`](diagrama.png).
 
-## Como Executar
+## Funcionalidades
 
-### Pré-requisitos
-Certifique-se de ter instalado em sua máquina:
-* [Docker](https://www.docker.com/)
-* [Docker Compose](https://docs.docker.com/compose/)
+| Módulo | Operações |
+|---|---|
+| Especialidades, Combustíveis, Empresas parceiras, Relatórios | CRUD completo |
+| Astronautas | CRUD com especialidade (FK) |
+| Foguetes | CRUD com tipo de combustível (FK) |
+| Missões | CRUD que relaciona astronauta, foguete, empresa e relatório |
+| Oxigênio e Estações | Controle de abastecimento da estação por missão |
 
-### Passo a Passo
+## Estrutura
 
-1. **Clonar o Repositório**
-   ```bash
-   git clone <URL_DO_SEU_REPOSITORIO>
-   cd php-space-station
-   ```
+```
+.
+├── app/
+│   ├── assets/      # CSS e imagens
+│   ├── config/      # config.php e db.php (conexão PDO via variáveis de ambiente)
+│   ├── includes/    # cabeçalho, rodapé e funções utilitárias
+│   ├── modelos/     # diagramas do banco
+│   ├── pages/       # uma pasta de CRUD por entidade
+│   └── index.php
+├── database/init.sql
+├── Dockerfile
+├── docker-compose.yml
+└── .env.example
+```
 
-2. **Inicializar os Containers**
-   Execute o seguinte comando para construir a imagem PHP e subir toda a infraestrutura:
-   ```bash
-   docker-compose up --build
-   ```
+## Como executar
 
-3. **Acessar os Serviços**
-   * **Aplicação PHP**: Acesse no navegador pelo endereço [http://localhost:8080](http://localhost:8080)
-   * **phpMyAdmin**: Acesse no navegador pelo endereço [http://localhost:8081](http://localhost:8081)
-     * *Servidor (Host):* `db`
-     * *Usuário:* `usuario` (ou `root`)
-     * *Senha:* `senha123` (ou `root`)
+Pré-requisitos: **Docker** e **Docker Compose**.
 
-4. **Desligar a Infraestrutura**
-   Para parar e remover os containers, execute:
-   ```bash
-   docker-compose down
-   ```
-   *Nota: Os dados inseridos no banco permanecerão salvos graças ao volume persistente `mysql_data`.*
+```bash
+git clone https://github.com/Mateus-Oliveira-Monteiro/php-space-station.git
+cd php-space-station
+cp .env.example .env          # ajuste as credenciais se quiser
+docker compose up --build
+```
 
----
+| Serviço | Endereço |
+|---|---|
+| Aplicação | http://localhost:8080 |
+| phpMyAdmin | http://localhost:8081 (host `db`, usuário e senha do `.env`) |
 
-## Evidências de Funcionamento
+Para parar: `docker compose down`. Os dados continuam no volume `mysql_data`.
 
-> [!NOTE]
-> Insira abaixo as capturas de tela solicitadas para comprovação do funcionamento.
+## O que aprendi
 
-### 1. Containers em Execução
-*(Insira aqui o print do terminal rodando `docker ps` ou o painel do Docker Desktop demonstrando os containers `app`, `db` e `phpmyadmin` ativos)*
+- Conteinerização de uma aplicação PHP + MySQL com imagem própria (`Dockerfile`) e orquestração (`docker-compose.yml`).
+- Healthcheck e ordem de inicialização entre serviços.
+- Inicialização automática do banco com scripts em `docker-entrypoint-initdb.d`.
+- Separação de configuração e código com variáveis de ambiente.
+- CRUD com PDO e *prepared statements* em PHP puro.
 
-### 2. Aplicação Funcionando
-*(Insira aqui o print do navegador em `http://localhost:8080` exibindo a página principal ou alguma tela de CRUD)*
+## Equipe
 
-### 3. Banco de Dados Populado
-*(Insira aqui o print do phpMyAdmin em `http://localhost:8081` ou do banco de dados mostrando as tabelas com os registros iniciais carregados via `init.sql`)*
+[Mateus Monteiro](https://github.com/Mateus-Oliveira-Monteiro) · [GuiLSDias](https://github.com/GuiLSDias)
