@@ -1,117 +1,117 @@
 # Space Station (PHP + MySQL)
 
-Projeto em **PHP puro** (somente **HTML/CSS/PHP**) com páginas organizadas por pasta e CRUDs baseados no diagrama ER.
+A **plain PHP** project (only **HTML/CSS/PHP**) with pages organized by folder and CRUDs based on the ER diagram.
 
-O sistema possui autenticação por sessão com perfis de acesso (`admin` e `user`).
+The system has session-based authentication with access profiles (`admin` and `user`).
 
-## Requisitos
+## Requirements
 
 - PHP 8+
 - MySQL 8+
 
-## Como rodar (dev)
+## How to run (dev)
 
-1. Crie o banco e as tabelas executando o SQL:
+1. Create the database and tables by running the SQL:
 
 - `database/schema.sql`
 
-2. Configure as credenciais do banco:
+2. Set the database credentials:
 
 - `config/config.php`
 
-3. Suba o servidor embutido do PHP na raiz do projeto:
+3. Start PHP's built-in server at the project root:
 
 ```bash
-cd /Users/teteus/Sites/Space-Station-php
+cd path/to/Space-Station-php
 php -S localhost:8000
 ```
 
-Acesse:
+Open:
 
 - http://localhost:8000
 
-Se você usa Laravel Valet, basta abrir a URL local configurada para a pasta do projeto.
+If you use Laravel Valet, just open the local URL configured for the project folder.
 
-## Estrutura
+## Structure
 
-- `index.php` home da aplicação
-- `login.php` tela de autenticação
-- `logout.php` encerramento de sessão
-- `pages/` páginas por entidade (CRUD)
-- `config/` configuração e conexão PDO
-- `database/` script SQL
-- `includes/` layout, utilitários e autenticação
+- `index.php` application home
+- `login.php` authentication screen
+- `logout.php` ends the session
+- `pages/` pages per entity (CRUD)
+- `config/` configuration and PDO connection
+- `database/` SQL script
+- `includes/` layout, utilities and authentication
 
-## Como o login funciona
+## How login works
 
-### 1) Tabela de usuários (`login`)
+### 1) Users table (`login`)
 
-O `database/schema.sql` define a tabela `login` com campos:
+`database/schema.sql` defines the `login` table with the fields:
 
-- `username` (único)
-- `senha_hash` (hash da senha, nunca senha em texto puro)
-- `perfil` (`admin` ou `user`)
-- `ativo` (1 ativo / 0 inativo)
+- `username` (unique)
+- `senha_hash` (password hash, never a plain-text password)
+- `perfil` (`admin` or `user`)
+- `ativo` (1 active / 0 inactive)
 
-### 2) Fluxo de autenticação
+### 2) Authentication flow
 
-Arquivo principal: `includes/auth.php`.
+Main file: `includes/auth.php`.
 
-- A tela `login.php` recebe `username`, `senha` e o checkbox `Entrar como administrador`.
-- A função `auth_login()` busca o usuário no banco e valida:
-  - usuário existe e está ativo
-  - senha com `password_verify()`
-  - se o checkbox admin foi marcado, o perfil precisa ser `admin`
-- Em sucesso, os dados do usuário são salvos em `$_SESSION['auth_user']`.
+- `login.php` receives `username`, `senha` (password) and the "Entrar como administrador" (sign in as administrator) checkbox.
+- `auth_login()` looks the user up in the database and checks that:
+  - the user exists and is active
+  - the password matches, with `password_verify()`
+  - if the admin checkbox was ticked, the profile is `admin`
+- On success, the user's data is stored in `$_SESSION['auth_user']`.
 
-### 3) Sessão e segurança de sessão
+### 3) Session and session security
 
-O sistema usa sessão PHP nativa:
+The system uses native PHP sessions:
 
-- `auth_start()` garante `session_start()` quando necessário.
-- Após login e logout, é executado `session_regenerate_id(true)` para reduzir risco de session fixation.
-- `auth_user()` centraliza leitura do usuário logado.
+- `auth_start()` calls `session_start()` when needed.
+- After login and logout, `session_regenerate_id(true)` runs to reduce the risk of session fixation.
+- `auth_user()` centralizes reading the logged-in user.
 
-## Barramento de endpoint sem login
+## Blocking endpoints without login
 
-O bloqueio de acesso é centralizado por `auth_enforce_current_request()` em `includes/auth.php`.
+Access control is centralized in `auth_enforce_current_request()` in `includes/auth.php`.
 
-- Sem sessão válida: redireciona para `login.php` com mensagem flash.
-- Usuário `user` tentando acessar `pages/astronauta/*`: bloqueia e redireciona para `/`.
+- No valid session: redirects to `login.php` with a flash message.
+- A `user` trying to access `pages/astronauta/*`: blocked and redirected to `/`.
 
-Esse barramento é aplicado globalmente por:
+This check is applied globally through:
 
 - `includes/header.php`
 - `includes/crud.php`
 
-Com isso, mesmo acesso direto por URL continua protegido.
+So even direct access by URL stays protected.
 
-## Controle por perfil
+## Profile-based access
 
-- `admin`: acesso completo
-- `user`: sem acesso ao módulo `Astronautas`
+- `admin`: full access
+- `user`: no access to the `Astronautas` (astronauts) module
 
-Além do bloqueio no backend, os links de astronautas também são ocultados para usuário comum no menu.
+Besides the back-end block, the astronaut links are also hidden from regular users in the menu.
 
-## Logout global
+## Global logout
 
-- Existe botão de logout no menu principal.
-- `logout.php` chama `auth_logout()`, limpa a sessão de autenticação e redireciona para `login.php`.
+- The main menu has a logout button.
+- `logout.php` calls `auth_logout()`, clears the authentication session and redirects to `login.php`.
 
-## Criptografia de senhas
+## Password hashing
 
-As senhas são armazenadas com hash (bcrypt) em `senha_hash`.
+Passwords are stored as hashes (bcrypt) in `senha_hash`.
 
-- Para criar hash: `password_hash($senha, PASSWORD_DEFAULT)`
-- Para validar hash no login: `password_verify($senhaDigitada, $hashDoBanco)`
+- To create a hash: `password_hash($senha, PASSWORD_DEFAULT)`
+- To check it at login: `password_verify($senhaDigitada, $hashDoBanco)`
 
-Nunca salve senha em texto puro no banco.
+Never store plain-text passwords in the database.
 
-## Seed de acesso (ambiente local)
+## Access seed (local environment)
 
-Se você executou o `database/schema.sql` atualizado, os usuários iniciais são:
+If you ran the updated `database/schema.sql`, the initial users are:
 
-- `admin` / `admin123` (perfil `admin`)
-- `usuario` / `user123` (perfil `user`)
+- `admin` / `admin123` (`admin` profile)
+- `usuario` / `user123` (`user` profile)
 
-> Recomendação: troque essas senhas imediatamente após subir o ambiente.
+> Recommendation: change these passwords right after setting up the environment.

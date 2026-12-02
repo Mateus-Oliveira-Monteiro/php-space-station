@@ -1,6 +1,6 @@
-# 🚀 Space Station — PHP + MySQL conteinerizado com Docker
+# 🚀 Space Station — PHP + MySQL containerized with Docker
 
-Sistema web em **PHP puro** para gerenciar as operações de uma estação espacial: especialidades, astronautas, combustíveis, foguetes, empresas parceiras, relatórios, missões, oxigênio e estações. A infraestrutura inteira sobe com **um comando** via Docker Compose: aplicação, banco e phpMyAdmin.
+A **plain PHP** web system to manage the operations of a space station: specialties, astronauts, fuels, rockets, partner companies, reports, missions, oxygen and stations. The whole infrastructure starts with **one command** via Docker Compose: application, database and phpMyAdmin.
 
 ![PHP](https://img.shields.io/badge/PHP%208.2-777BB4?logo=php&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL%208.0-4479A1?logo=mysql&logoColor=white)
@@ -9,13 +9,13 @@ Sistema web em **PHP puro** para gerenciar as operações de uma estação espac
 
 ---
 
-## Arquitetura
+## Architecture
 
 ```mermaid
 flowchart LR
-    U([Navegador]) -- ":8080" --> APP
+    U([Browser]) -- ":8080" --> APP
     U -- ":8081" --> PMA
-    subgraph Docker["Docker Compose · rede app-network"]
+    subgraph Docker["Docker Compose · app-network"]
         APP["app<br/>PHP 8.2 + Apache<br/>PDO MySQL"]
         PMA["phpmyadmin"]
         DB[("db<br/>MySQL 8.0")]
@@ -27,46 +27,48 @@ flowchart LR
     I["database/init.sql<br/>DDL + seed"] -. "docker-entrypoint-initdb.d" .-> DB
 ```
 
-- O container `app` só sobe depois que o MySQL passa no **healthcheck** (`depends_on: condition: service_healthy`).
-- As credenciais vêm de variáveis de ambiente (`.env`). Nenhuma senha fica no código.
-- O volume `mysql_data` mantém os dados entre reinicializações.
+- The `app` container only starts after MySQL passes its **healthcheck** (`depends_on: condition: service_healthy`).
+- Credentials come from environment variables (`.env`). No password lives in the code.
+- The `mysql_data` volume keeps the data between restarts.
 
-## Modelo de dados
+## Data model
 
 ```mermaid
 erDiagram
-    ESPECIALIDADE ||--o{ ASTRONAUTA : possui
-    COMBUSTIVEL ||--o{ FOGUETE : abastece
-    EMPRESA_PARCEIRA ||--o{ MISSAO : patrocina
-    ASTRONAUTA ||--o{ MISSAO : tripula
-    FOGUETE ||--o{ MISSAO : transporta
-    RELATORIO ||--o{ MISSAO : documenta
-    MISSAO ||--o{ ESTACAO : abastece
-    OXIGENIO ||--o{ ESTACAO : supre
+    ESPECIALIDADE ||--o{ ASTRONAUTA : has
+    COMBUSTIVEL ||--o{ FOGUETE : fuels
+    EMPRESA_PARCEIRA ||--o{ MISSAO : sponsors
+    ASTRONAUTA ||--o{ MISSAO : crews
+    FOGUETE ||--o{ MISSAO : carries
+    RELATORIO ||--o{ MISSAO : documents
+    MISSAO ||--o{ ESTACAO : supplies
+    OXIGENIO ||--o{ ESTACAO : supplies
 ```
 
-O diagrama ER completo, com atributos, está em [`app/modelos/SpaceStationDigramER.png`](app/modelos/SpaceStationDigramER.png), e o diagrama da solução em [`diagrama.png`](diagrama.png).
+*(Entities: especialidade = specialty, combustível = fuel, foguete = rocket, empresa parceira = partner company, missão = mission, relatório = report, oxigênio = oxygen, estação = station.)*
 
-## Funcionalidades
+The full ER diagram, with attributes, is in [`app/modelos/SpaceStationDigramER.png`](app/modelos/SpaceStationDigramER.png), and the solution diagram is in [`diagrama.png`](diagrama.png).
 
-| Módulo | Operações |
+## Features
+
+| Module | Operations |
 |---|---|
-| Especialidades, Combustíveis, Empresas parceiras, Relatórios | CRUD completo |
-| Astronautas | CRUD com especialidade (FK) |
-| Foguetes | CRUD com tipo de combustível (FK) |
-| Missões | CRUD que relaciona astronauta, foguete, empresa e relatório |
-| Oxigênio e Estações | Controle de abastecimento da estação por missão |
+| Specialties, Fuels, Partner companies, Reports | Full CRUD |
+| Astronauts | CRUD with specialty (FK) |
+| Rockets | CRUD with fuel type (FK) |
+| Missions | CRUD linking astronaut, rocket, company and report |
+| Oxygen and Stations | Station supply control per mission |
 
-## Estrutura
+## Structure
 
 ```
 .
 ├── app/
-│   ├── assets/      # CSS e imagens
-│   ├── config/      # config.php e db.php (conexão PDO via variáveis de ambiente)
-│   ├── includes/    # cabeçalho, rodapé e funções utilitárias
-│   ├── modelos/     # diagramas do banco
-│   ├── pages/       # uma pasta de CRUD por entidade
+│   ├── assets/      # CSS and images
+│   ├── config/      # config.php and db.php (PDO connection via environment variables)
+│   ├── includes/    # header, footer and helper functions
+│   ├── modelos/     # database diagrams
+│   ├── pages/       # one CRUD folder per entity
 │   └── index.php
 ├── database/init.sql
 ├── Dockerfile
@@ -74,32 +76,32 @@ O diagrama ER completo, com atributos, está em [`app/modelos/SpaceStationDigram
 └── .env.example
 ```
 
-## Como executar
+## How to run
 
-Pré-requisitos: **Docker** e **Docker Compose**.
+Prerequisites: **Docker** and **Docker Compose**.
 
 ```bash
 git clone https://github.com/Mateus-Oliveira-Monteiro/php-space-station.git
 cd php-space-station
-cp .env.example .env          # ajuste as credenciais se quiser
+cp .env.example .env          # adjust the credentials if you want
 docker compose up --build
 ```
 
-| Serviço | Endereço |
+| Service | Address |
 |---|---|
-| Aplicação | http://localhost:8080 |
-| phpMyAdmin | http://localhost:8081 (host `db`, usuário e senha do `.env`) |
+| Application | http://localhost:8080 |
+| phpMyAdmin | http://localhost:8081 (host `db`, user and password from `.env`) |
 
-Para parar: `docker compose down`. Os dados continuam no volume `mysql_data`.
+To stop: `docker compose down`. The data stays in the `mysql_data` volume.
 
-## O que aprendi
+## What I learned
 
-- Conteinerização de uma aplicação PHP + MySQL com imagem própria (`Dockerfile`) e orquestração (`docker-compose.yml`).
-- Healthcheck e ordem de inicialização entre serviços.
-- Inicialização automática do banco com scripts em `docker-entrypoint-initdb.d`.
-- Separação de configuração e código com variáveis de ambiente.
-- CRUD com PDO e *prepared statements* em PHP puro.
+- Containerizing a PHP + MySQL application with a custom image (`Dockerfile`) and orchestration (`docker-compose.yml`).
+- Healthchecks and startup order between services.
+- Automatic database initialization with scripts in `docker-entrypoint-initdb.d`.
+- Separating configuration from code with environment variables.
+- CRUD with PDO and *prepared statements* in plain PHP.
 
-## Equipe
+## Team
 
 [Mateus Monteiro](https://github.com/Mateus-Oliveira-Monteiro) · [GuiLSDias](https://github.com/GuiLSDias)
